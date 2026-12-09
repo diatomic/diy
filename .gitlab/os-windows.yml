@@ -3,6 +3,9 @@
 # yamllint disable rule:line-length
 .windows_build:
   variables:
+    FF_ENABLE_JOB_CLEANUP: "true"
+    GIT_CLONE_EXTRA_FLAGS: "--depth 1 --tags"
+    GIT_STRATEGY: clone
     CCACHE_INSTALL_DIR: "$CI_PROJECT_DIR\\.gitlab"
 
 .windows_vs2022:
