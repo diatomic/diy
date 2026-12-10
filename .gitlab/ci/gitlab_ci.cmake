@@ -1,10 +1,14 @@
-if (NOT DEFINED "ENV{GITLAB_CI}")
+if (NOT DEFINED "ENV{GITLAB_CI}" AND NOT DEFINED "ENV{GITHUB_ACTIONS}")
   message(FATAL_ERROR
-    "This script assumes it is being run inside of GitLab-CI")
+    "This script assumes it is being run inside of GitLab-CI or GitHub Actions")
 endif ()
 
 # Set up the source and build paths.
-set(CTEST_SOURCE_DIRECTORY "$ENV{CI_PROJECT_DIR}")
+if (DEFINED "ENV{GITHUB_ACTIONS}")
+  set(CTEST_SOURCE_DIRECTORY "$ENV{GITHUB_WORKSPACE}")
+else ()
+  set(CTEST_SOURCE_DIRECTORY "$ENV{CI_PROJECT_DIR}")
+endif ()
 set(CTEST_BINARY_DIRECTORY "${CTEST_SOURCE_DIRECTORY}/build")
 
 if ("$ENV{CMAKE_CONFIGURATION}" STREQUAL "")
@@ -15,7 +19,11 @@ endif ()
 
 # Set the build metadata.
 set(CTEST_BUILD_NAME "$ENV{CMAKE_CONFIGURATION}")
-set(CTEST_SITE "gitlab-ci")
+if (DEFINED "ENV{GITHUB_ACTIONS}")
+  set(CTEST_SITE "github-actions")
+else ()
+  set(CTEST_SITE "gitlab-ci")
+endif ()
 
 # Default to Release builds.
 if (NOT "$ENV{CMAKE_BUILD_TYPE}" STREQUAL "")
@@ -35,7 +43,13 @@ endif ()
 
 # Determine the track to submit to.
 set(ctest_track "Experimental")
-if (NOT "$ENV{CI_MERGE_REQUEST_ID}" STREQUAL "")
+if ("$ENV{GITHUB_EVENT_NAME}" STREQUAL "pull_request")
+  set(ctest_track "merge-requests")
+elseif ("$ENV{GITHUB_REPOSITORY}" STREQUAL "diatomic/diy")
+  if ("$ENV{GITHUB_REF_NAME}" STREQUAL "master")
+    set(ctest_track "master")
+  endif ()
+elseif (NOT "$ENV{CI_MERGE_REQUEST_ID}" STREQUAL "")
   set(ctest_track "merge-requests")
 elseif ("$ENV{CI_PROJECT_PATH}" STREQUAL "diatomic/diy")
   if ("$ENV{CI_COMMIT_REF_NAME}" STREQUAL "master")
