@@ -1,0 +1,155 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    # the container default shell (sh) has no pipefail, so failures behind tee would be hidden
+    defaults:
+      run:
+        shell: bash
+    container:
+      image: diatomic/diy:ci-diy-fedora-20260609
+      # ptrace is required by LeakSanitizer
+      options: --cap-add=SYS_PTRACE --security-opt seccomp=unconfined
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - config: fedora42_mpich
+          - config: fedora42_mpich_nothreads
+          - config: fedora42_openmpi
+          - config: fedora42_asan
+            memcheck: AddressSanitizer
+            build_type: RelWithDebInfo
+          - config: fedora42_ubsan
+            memcheck: UndefinedBehaviorSanitizer
+            build_type: RelWithDebInfo
+    env:
+      CMAKE_CONFIGURATION: ${{ matrix.config }}
+      CMAKE_BUILD_TYPE: ${{ matrix.build_type }}
+      CTEST_MEMORYCHECK_TYPE: ${{ matrix.memcheck }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_NOHASHDIR: "true"
+      # MPICH POSIX SHM and PSM3 provider bus errors in containers; usnic leaks in fi_getinfo (LeakSanitizer)
+      MPIR_CVAR_ENABLE_SHM: 0
+      FI_PROVIDER: "^psm3,psmx3,usnic"
+      OMPI_ALLOW_RUN_AS_ROOT: 1
+      OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: 1
+      OMPI_MCA_pml: ob1
+      OMPI_MCA_btl: self,tcp
+      PRTE_MCA_rmaps_default_mapping_policy: ":oversubscribe"
+      UCX_TLS: tcp
+      OMPI_PRTERUN: /usr/lib64/openmpi/bin/prterun
+      HWLOC_HIDE_ERRORS: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restore ccache
+        id: ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.config }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.config }}-
+      - name: Setup tools
+        run: |
+          # $GITHUB_WORKSPACE differs from github.workspace inside the container
+          {
+            echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_INSTALL_DIR=$GITHUB_WORKSPACE/.gitlab"
+          } >> "$GITHUB_ENV"
+          export CCACHE_INSTALL_DIR=$GITHUB_WORKSPACE/.gitlab
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          .gitlab/ci/cmake.sh
+          export PATH=$PWD/.gitlab/cmake/bin:$PATH
+          cmake -VV -P .gitlab/ci/ninja.cmake
+          cmake -VV -P .gitlab/ci/ccache.cmake
+          {
+            echo "$PWD/.gitlab/cmake/bin"
+            echo "$PWD/.gitlab"
+            echo "$PWD/.gitlab/ccache"
+          } >> "$GITHUB_PATH"
+      - name: Configure
+        run: |
+          ccache -z
+          ctest -VV -S .gitlab/ci/ctest_configure.cmake
+      - name: Build
+        run: |
+          mkdir -p build
+          ctest -VV -S .gitlab/ci/ctest_build.cmake 2>&1 | tee build/ctest_build_output.log
+          ccache -s | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save ccache
+        if: github.event_name == 'push' && github.ref_name == 'master' && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.config }}-${{ github.sha }}
+      - name: Test
+        if: ${{ !matrix.memcheck }}
+        run: ctest -V --output-on-failure -S .gitlab/ci/ctest_test.cmake 2>&1 | tee build/ctest_test_output.log
+      - name: Memcheck
+        if: ${{ matrix.memcheck }}
+        run: ctest -V --output-on-failure -S .gitlab/ci/ctest_memcheck.cmake
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: logs-${{ matrix.config }}
+          path: |
+            build/*.log
+            build/Testing/*/DynamicAnalysis.xml
+          retention-days: 1
+          if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+    env:
+      CMAKE_BUILD_TYPE: ${{ matrix.build_type }}
+      CMAKE_GENERATOR: Visual Studio 17 2022
+      CMAKE_CONFIGURATION: windows_vs2022_${{ matrix.build_type == 'Debug' && 'debug' || 'release' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup tools
+        shell: pwsh
+        run: |
+          .github/scripts/windows-setup.ps1
+      - name: Configure
+        shell: pwsh
+        run: ctest -VV -S .gitlab/ci/ctest_configure.cmake
+      - name: Build
+        shell: pwsh
+        run: ctest -VV -C $Env:CMAKE_BUILD_TYPE -S .gitlab/ci/ctest_build.cmake 2>&1 | Tee-Object -FilePath build/ctest_build_output.log
+      - name: Test
+        shell: pwsh
+        run: ctest -VV -C $Env:CMAKE_BUILD_TYPE -DCTEST_TEST_TIMEOUT=120 -S .gitlab/ci/ctest_test.cmake 2>&1 | Tee-Object -FilePath build/ctest_test_output.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: logs-windows-${{ matrix.build_type }}
+          path: build/*.log
+          retention-days: 1
+          if-no-files-found: ignore
+
+  build_and_test:
+    needs: [linux, windows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        run: '[ "${{ needs.linux.result }}" = success ] && [ "${{ needs.windows.result }}" = success ]'

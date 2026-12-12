@@ -1,0 +1,6 @@
+name: diy
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - msmpi

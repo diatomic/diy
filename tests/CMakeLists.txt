@@ -49,6 +49,9 @@ endif()
 set(MAYBE_UNIX_PATH_PREFIX)
 if (UNIX)
      set(MAYBE_UNIX_PATH_PREFIX "./")
+elseif (CMAKE_CONFIGURATION_TYPES)
+     # multi-config generators (e.g. Visual Studio) place executables in a per-config directory
+     set(MAYBE_UNIX_PATH_PREFIX "$<CONFIG>/")
 endif()
 
 if (NOT build_diy_mpi_lib)
