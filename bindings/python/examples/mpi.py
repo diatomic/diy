@@ -4,8 +4,8 @@
 # This is the same example as exchange.py, with a few mpi4py calls sprinkled in
 
 # the order of importing diy and mpi4py doesn't matter; either order works
-from mpi4py import MPI
 import diy
+from mpi4py import MPI
 
 # can get comm either from diy or mpi4py, in this case exercising mpi4py
 comm = MPI.COMM_WORLD
@@ -23,7 +23,7 @@ class Block:
         self.core = core
 
     def show(self, cp):
-        print(w.rank, cp.gid(), self.core)
+        print(rank, cp.gid(), self.core)
         #cp.enqueue(diy.BlockID(1, 0), "abc")
 
     def send(self, cp):
@@ -31,17 +31,13 @@ class Block:
         for i in range(len(link)):
             target = link.target(i)
             o = [cp.gid(), target.gid]
-            dir = link.direction(i)
-#             print("%d sending to %d: %s to direction %s" % (cp.gid(), target.gid, o, dir))
             cp.enqueue(target, o)
 
     def recv(self, cp):
         link = cp.link()
         for i in range(len(link)):
             gid = link.target(i).gid
-            o = cp.dequeue(gid)
-            dir = link.direction(i)
-#             print("%d received from %d: %s from direction %s" % (cp.gid(), gid, o, dir))
+            cp.dequeue(gid)
 
 def add_block(gid, core, bounds, domain, link):
     #print(gid, core, bounds, domain)

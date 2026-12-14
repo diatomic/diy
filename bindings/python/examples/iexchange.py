@@ -24,7 +24,7 @@ class Block:
             for i in range(len(link)):
                 target = link.target(i)
                 o = [cp.gid(), hops]
-                print("%d initial sending %s to %d" % (cp.gid(), o, target.gid))
+                print(f"{cp.gid()} initial sending {o} to {target.gid}")
                 cp.enqueue(target, o)
             self.init = False
 
@@ -37,13 +37,13 @@ class Block:
                 # receive
                 while cp.incoming(nbr_gid):     # NB, check for incoming before dequeueing, otherwise segfaults
                     o = cp.dequeue(nbr_gid)
-                    print("%d received %s from %d" % (cp.gid(), o, nbr_gid))
+                    print(f"{cp.gid()} received {o} from {nbr_gid}")
                     hops = o[1] - 1
 
                     # send
                     if hops > 0:
                         o = [cp.gid(), hops]
-                        print("%d sending %s to %d" % (cp.gid(), o, nbr_gid))
+                        print(f"{cp.gid()} sending {o} to {nbr_gid}")
                         cp.enqueue(link.target(i), o)
 
             if (not cp.fill_incoming()):

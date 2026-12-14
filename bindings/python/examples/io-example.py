@@ -1,8 +1,9 @@
 # example illustrating writing diy blocks and reading them back in
 
+import sys
+
 import diy
 import numpy as np
-import sys
 
 w = diy.mpi.MPIComm()           # world
 

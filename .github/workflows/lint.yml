@@ -1,0 +1,24 @@
+name: Lint
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Shellcheck
+        run: git ls-files -z '*.sh' '*.bash' ':!bindings/python/ext' | xargs -0 -r shellcheck --
+      - name: Ruff
+        run: git ls-files -z '*.py' ':!bindings/python/ext' | xargs -0 -r pipx run ruff==0.17.8 check --

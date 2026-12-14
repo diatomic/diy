@@ -1,16 +1,20 @@
 import os
-import re
-import sys
 import platform
+import re
 import subprocess
+import sys
 
-from setuptools import setup, Extension
+# isort: off
+# setuptools must be imported before distutils
+from setuptools import Extension, setup
 from setuptools.command.build_ext import build_ext
 from distutils.version import LooseVersion
+# isort: on
 
 # ugly hack with paths to export __version__ directly from DIY
 sys.path = [os.path.dirname(os.path.abspath(sys.argv[0])) + '/bindings/python/diy'] + sys.path
 from _version import __version__
+
 sys.path = sys.path[1:]
 
 class CMakeExtension(Extension):
@@ -47,7 +51,7 @@ class CMakeBuild(build_ext):
         build_args = ['--config', cfg]
 
         if platform.system() == "Windows":
-            cmake_args += ['-DCMAKE_LIBRARY_OUTPUT_DIRECTORY_{}={}'.format(cfg.upper(), extdir)]
+            cmake_args += [f'-DCMAKE_LIBRARY_OUTPUT_DIRECTORY_{cfg.upper()}={extdir}']
             if sys.maxsize > 2**32:
                 cmake_args += ['-A', 'x64']
             build_args += ['--', '/m']
@@ -84,7 +88,7 @@ possible in- and out-of-core in DIY.
     ext_modules=[CMakeExtension('diy')],
     packages=['diy'],
     package_dir = { 'diy' : 'bindings/python/diy' },
-    cmdclass=dict(build_ext=CMakeBuild),
+    cmdclass={'build_ext': CMakeBuild},
     classifiers=[
         'Development Status :: 5 - Production/Stable',
         'Intended Audience :: Developers',
