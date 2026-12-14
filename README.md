@@ -30,9 +30,8 @@ top-level directory.
 
 ## Development
 
-Development happens in the [DIY repo](https://gitlab.kitware.com/diatomic/diy)
-on Kitware's GitLab. Please submit merge requests there. Issues should
-be submitted in the GitHub repo.
+Development happens in the [DIY repo](https://github.com/diatomic/diy)
+on GitHub. Please submit pull requests and issues there.
 
 ## Documentation
 
