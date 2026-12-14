@@ -1,0 +1,31 @@
+name: Lint
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the merge commit and its base, to list the files changed by the PR
+          fetch-depth: 2
+      - name: Changed files
+        run: git diff --name-only --diff-filter=AM HEAD^1 HEAD | tee changed-files.txt
+      - name: Shellcheck
+        run: |
+          grep -E '\.(sh|bash)$' changed-files.txt | grep -v '^bindings/python/ext/' > shell-files.txt || true
+          if [ -s shell-files.txt ]; then xargs shellcheck < shell-files.txt; fi
+      - name: Ruff
+        run: |
+          grep -E '\.py$' changed-files.txt | grep -v '^bindings/python/ext/' > python-files.txt || true
+          if [ -s python-files.txt ]; then xargs pipx run ruff check < python-files.txt; fi
