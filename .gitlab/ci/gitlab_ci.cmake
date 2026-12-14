@@ -56,3 +56,9 @@ elseif ("$ENV{CI_PROJECT_PATH}" STREQUAL "diatomic/diy")
     set(ctest_track "master")
   endif ()
 endif ()
+
+# Report the PR head commit to CDash instead of the merge commit under test.
+if ("$ENV{GITHUB_EVENT_NAME}" STREQUAL "pull_request")
+  file(READ "$ENV{GITHUB_EVENT_PATH}" github_event)
+  string(JSON CTEST_UPDATE_VERSION_OVERRIDE GET "${github_event}" pull_request head sha)
+endif ()
