@@ -1,0 +1,39 @@
+version = 1
+SPDX-PackageName = "DIY"
+SPDX-PackageDownloadLocation = "https://github.com/diatomic/diy"
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2015 The Regents of the University of California, through Lawrence Berkeley National Laboratory"
+SPDX-License-Identifier = "BSD-3-Clause-LBNL"
+
+[[annotations]]
+path = "include/diy/thirdparty/fmt/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2012 - present, Victor Zverovich and {fmt} contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "include/diy/thirdparty/thread/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2010-2012 Marcus Geelnard"
+SPDX-License-Identifier = "Zlib"
+
+[[annotations]]
+path = "tests/catch.hpp"
+precedence = "override"
+SPDX-FileCopyrightText = "2022 Two Blue Cubes Ltd"
+SPDX-License-Identifier = "BSL-1.0"
+
+[[annotations]]
+path = "tests/backward/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2013 Google Inc."
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "bindings/python/ext/pybind11/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2016 Wenzel Jakob and pybind11 contributors"
+SPDX-License-Identifier = "BSD-3-Clause"
