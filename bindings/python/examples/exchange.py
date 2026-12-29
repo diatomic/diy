@@ -20,7 +20,7 @@ class Block:
             target = link.target(i)
             o = [cp.gid(), target.gid]
             dir = link.direction(i)
-            print("%d sending to %d: %s to direction %s" % (cp.gid(), target.gid, o, dir))
+            print(f"{cp.gid()} sending to {target.gid}: {o} to direction {dir}")
             cp.enqueue(target, o)
 
     def recv(self, cp):
@@ -29,7 +29,7 @@ class Block:
             gid = link.target(i).gid
             o = cp.dequeue(gid)
             dir = link.direction(i)
-            print("%d received from %d: %s from direction %s" % (cp.gid(), gid, o, dir))
+            print(f"{cp.gid()} received from {gid}: {o} from direction {dir}")
 
 def add_block(gid, core, bounds, domain, link):
     #print(gid, core, bounds, domain)

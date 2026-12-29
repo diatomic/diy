@@ -1,5 +1,6 @@
-from ._diy import *
 import atexit
+
+from ._diy import *
 
 # Monkey-patch the constructor to accept a normal mpi4py communicator
 

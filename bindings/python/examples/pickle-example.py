@@ -1,4 +1,6 @@
-import pickle, io
+import io
+import pickle
+
 import diy
 
 domain = diy.DiscreteBounds([0,0,0], [100, 100, 100])
